@@ -1,0 +1,18 @@
+modLoader="javafml"
+loaderVersion="[61,)"
+license="MIT"
+clientSideOnly=true
+
+[[mods]]
+modId="lyubimayapanel"
+version="1.0.0"
+displayName="Панель любимого"
+displayTest="IGNORE_ALL_VERSION"
+description="Панель с удобными кнопками. Подарок от любимого."
+
+[[dependencies.lyubimayapanel]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.21.11]"
+ordering="NONE"
+side="CLIENT"
