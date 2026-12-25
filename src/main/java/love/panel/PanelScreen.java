@@ -1,17 +1,20 @@
 package love.panel;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -19,10 +22,10 @@ import java.util.Locale;
  * поэтому права проверяет сам сервер: обойти их мод не может.
  */
 public class PanelScreen extends Screen {
-    private static final Identifier STONE = Identifier.withDefaultNamespace("textures/block/stone.png");
     private static final int W = 316;
     private static final int H = 188;
     private int age;
+    private final List<AbstractWidget> buttons = new ArrayList<>();
 
     public PanelScreen() {
         super(Component.literal("Панель любимого"));
@@ -30,30 +33,31 @@ public class PanelScreen extends Screen {
 
     @Override
     protected void init() {
+        buttons.clear();
         int left = (width - W) / 2 + 6;
         int top = (height - H) / 2 + 26;
-        add(left, top, 0, 0, "Сделать день", () -> run("time", "time set day", "Наступил день"));
-        add(left, top, 1, 0, "Сделать ночь", () -> run("time", "time set night", "Наступила ночь"));
-        add(left, top, 0, 1, "Установить утро", () -> run("time", "time set 23000", "Рассвет"));
-        add(left, top, 1, 1, "Установить вечер", () -> run("time", "time set 12000", "Вечер"));
-        add(left, top, 0, 2, "Сохранить Домик", this::saveHome);
-        add(left, top, 1, 2, "ТП к Домику", () -> teleport(Slots.HOME, "Домик"));
-        add(left, top, 0, 3, "Сохранить Позицию", () -> save(Slots.SPOT, "Позиция"));
-        add(left, top, 1, 3, "ТП к Позиции", () -> teleport(Slots.SPOT, "Позиция"));
-        add(left, top, 0, 4, "Выживание", () -> run("gamemode", "gamemode survival", "Режим выживания"));
-        add(left, top, 1, 4, "Креатив", () -> run("gamemode", "gamemode creative", "Режим креатива"));
-        add(left, top, 0, 5, "Очистить инвентарь", () -> confirm("Очистить инвентарь?",
-                "Все предметы будут удалены безвозвратно.",
-                () -> run("clear", "clear @s", "Инвентарь очищен")));
+        add(left, top, 0, 0, "Сделать солнышко", () -> run("time", "time set day", "Солнышко выглянуло ♥"));
+        add(left, top, 1, 0, "Сделать ночку", () -> run("time", "time set night", "Ночка пришла ♥"));
+        add(left, top, 0, 1, "Хочу рассветик", () -> run("time", "time set 23000", "Доброе утречко ♥"));
+        add(left, top, 1, 1, "Хочу закатик", () -> run("time", "time set 12000", "Красивый закатик ♥"));
+        add(left, top, 0, 2, "Поставить домик", this::saveHome);
+        add(left, top, 1, 2, "Тп к домику", () -> teleport(Slots.HOME, "домик"));
+        add(left, top, 0, 3, "Запомнить местечко", () -> save(Slots.SPOT, "местечко"));
+        add(left, top, 1, 3, "Тп к местечку", () -> teleport(Slots.SPOT, "местечко"));
+        add(left, top, 0, 4, "Выживашка", () -> run("gamemode", "gamemode survival", "Теперь выживашка ♥"));
+        add(left, top, 1, 4, "Креативчик", () -> run("gamemode", "gamemode creative", "Теперь креативчик ♥"));
+        add(left, top, 0, 5, "Почистить сумочку", () -> confirm("Почистить сумочку?",
+                "Все вещички пропадут навсегда!",
+                () -> run("clear", "clear @s", "Сумочка пустая ♥")));
         add(left, top, 1, 5, "🎁 Подарок от любимого", () -> run("give",
                 "give @s minecraft:pink_tulip 1", "♥ Маленький подарок от любимого!"));
-        addRenderableWidget(Button.builder(Component.literal("Закрыть"), b -> onClose())
-                .bounds((width - 150) / 2, top + 6 * 22 + 4, 150, 20).build());
+        buttons.add(addRenderableWidget(Button.builder(Component.literal("Пока-пока ♥"), b -> onClose())
+                .bounds((width - 150) / 2, top + 6 * 22 + 4, 150, 20).build()));
     }
 
     private void add(int left, int top, int col, int row, String label, Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label), b -> action.run())
-                .bounds(left + col * 154, top + row * 22, 150, 20).build());
+        buttons.add(addRenderableWidget(Button.builder(Component.literal(label), b -> action.run())
+                .bounds(left + col * 154, top + row * 22, 150, 20).build()));
     }
 
     private void notify(String text) {
@@ -89,10 +93,10 @@ public class PanelScreen extends Screen {
     private void saveHome() {
         try {
             if (Slots.load(Slots.HOME) != null) {
-                confirm("Перезаписать Домик?", "Старые координаты дома будут заменены.",
-                        () -> save(Slots.HOME, "Домик"));
+                confirm("Переехать в новый домик?", "Старый домик забудется.",
+                        () -> save(Slots.HOME, "домик"));
             } else {
-                save(Slots.HOME, "Домик");
+                save(Slots.HOME, "домик");
             }
         } catch (IOException e) {
             notify("Не удалось прочитать файл координат");
@@ -105,8 +109,8 @@ public class PanelScreen extends Screen {
         try {
             Slots.save(slot, new Slots.Pos(p.level().dimension().identifier().toString(),
                     p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()));
-            notify(risky ? name + " сохранён(а), но вы не стоите на земле: ТП туда может быть опасным"
-                    : name + ": координаты сохранены");
+            notify(risky ? "Запомнила " + name + ", но ты не на земле: там может быть опасно"
+                    : "Запомнила " + name + " ♥");
             minecraft.setScreen(null);
         } catch (IOException e) {
             notify("Ошибка: координаты не сохранены");
@@ -122,7 +126,7 @@ public class PanelScreen extends Screen {
             return;
         }
         if (pos == null) {
-            notify("Слот «" + name + "» пуст: сначала сохраните его");
+            notify("Ой, тут пока пусто! Сначала сохрани " + name);
             return;
         }
         if (!allowed("execute")) return;
@@ -130,11 +134,11 @@ public class PanelScreen extends Screen {
                 pos.dimension(), pos.x(), pos.y(), pos.z(), pos.yaw(), pos.pitch());
         Runnable go = () -> {
             minecraft.player.connection.sendCommand(command);
-            notify("Телепортация: " + name);
+            notify("Летим! Тп: " + name + " ♥");
             minecraft.setScreen(null);
         };
         if (looksDangerous(pos)) {
-            confirm("Там может быть опасно", "Всё равно телепортироваться?", go);
+            confirm("Ой, там может быть опасно!", "Всё равно тпшиться?", go);
         } else {
             go.run();
         }
@@ -154,24 +158,54 @@ public class PanelScreen extends Screen {
                 || level.getBlockState(below).isAir();
     }
 
-    /** Каменный фон без размытия: мир за панелью остаётся виден. */
+    /** Розовый фон с закруглёнными углами: мир за панелью остаётся виден. */
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int left = (width - W) / 2;
         int top = (height - H) / 2;
-        g.fill(left - 2, top - 2, left + W + 2, top + H + 2, 0xFF000000);
-        for (int x = 0; x < W; x += 16) {
-            for (int y = 0; y < H; y += 16) {
-                g.blit(RenderPipelines.GUI_TEXTURED, STONE, left + x, top + y, 0, 0,
-                        Math.min(16, W - x), Math.min(16, H - y), 16, 16);
-            }
-        }
+        rounded(g, left - 3, top - 3, W + 6, H + 6, 0xFFE0568F);
+        rounded(g, left - 1, top - 1, W + 2, H + 2, 0xFFFFFFFF);
+        rounded(g, left + 1, top + 1, W - 2, H - 2, 0xFFFFD6E7);
     }
 
+    /** Кнопки Minecraft ловят нажатия, а поверх них рисуются розовые. */
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, (height - H) / 2 + 9, 0xFFFFFFFF);
+        for (AbstractWidget w : buttons) {
+            boolean hover = w.isHoveredOrFocused();
+            rounded(g, w.getX(), w.getY(), w.getWidth(), w.getHeight(), hover ? 0xFFFFFFFF : 0xFFE0568F);
+            rounded(g, w.getX() + 1, w.getY() + 1, w.getWidth() - 2, w.getHeight() - 2,
+                    hover ? 0xFFFF5FA2 : 0xFFF48FB8);
+            g.drawCenteredString(font, w.getMessage(), w.getX() + w.getWidth() / 2, w.getY() + 6, 0xFFFFFFFF);
+        }
+        int left = (width - W) / 2;
+        int top = (height - H) / 2;
+        g.drawCenteredString(font, "♥ Панель любимого ♥", width / 2, top + 9, 0xFFC2185B);
+        ItemStack tulip = new ItemStack(Items.PINK_TULIP);
+        g.renderItem(tulip, left + 8, top + 4);
+        g.renderItem(tulip, left + W - 24, top + 4);
+        heart(g, left + 40, top + 9);
+        heart(g, left + W - 47, top + 9);
+        heart(g, left + 30, top + H - 26);
+        heart(g, left + W - 37, top + H - 26);
+    }
+
+    private static void rounded(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x + 2, y, x + w - 2, y + h, color);
+        g.fill(x, y + 2, x + w, y + h - 2, color);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, color);
+    }
+
+    /** Пиксельное сердечко 7x6. */
+    private static void heart(GuiGraphics g, int x, int y) {
+        int c = 0xFFFF4F93;
+        g.fill(x + 1, y, x + 3, y + 1, c);
+        g.fill(x + 4, y, x + 6, y + 1, c);
+        g.fill(x, y + 1, x + 7, y + 3, c);
+        g.fill(x + 1, y + 3, x + 6, y + 4, c);
+        g.fill(x + 2, y + 4, x + 5, y + 5, c);
+        g.fill(x + 3, y + 5, x + 4, y + 6, c);
     }
 
     @Override
