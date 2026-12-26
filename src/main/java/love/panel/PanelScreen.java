@@ -7,11 +7,13 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -49,9 +51,9 @@ public class PanelScreen extends Screen {
         add(left, top, 1, 3, "Тп к местечку", () -> teleport(Slots.SPOT, "местечко"));
         add(left, top, 0, 4, "Выживашка", () -> run("gamemode", "gamemode survival", "Теперь выживашка ♥"));
         add(left, top, 1, 4, "Креативчик", () -> run("gamemode", "gamemode creative", "Теперь креативчик ♥"));
-        add(left, top, 0, 5, "Почистить сумочку", () -> confirm("Почистить сумочку?",
-                "Все вещички пропадут навсегда!",
-                () -> run("clear", "clear @s", "Сумочка пустая ♥")));
+        add(left, top, 0, 5, "Убрать фигню", () -> confirm("Убрать фигню?",
+                "Булыжник, земля, гравий и прочие камни пропадут навсегда.",
+                this::removeJunk));
         add(left, top, 1, 5, "🎁 Подарок от любимого", () -> run("give",
                 "give @s minecraft:pink_tulip 1", "♥ Маленький подарок от любимого!"));
         add(left, top, 0, 6, "Убить злюк", this::killBaddies);
@@ -109,6 +111,27 @@ public class PanelScreen extends Screen {
         } else {
             run("effect", "effect give @s minecraft:night_vision infinite 0 true", "Кошачьи глазки включены ♥");
         }
+    }
+
+    /** Удаляет только мусор из списка. Всё остальное остаётся. */
+    private void removeJunk() {
+        if (!allowed("clear")) return;
+        List<Item> junk = List.of(Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.STONE, Items.DEEPSLATE,
+                Items.DIRT, Items.COARSE_DIRT, Items.GRAVEL, Items.ANDESITE, Items.DIORITE, Items.GRANITE,
+                Items.TUFF, Items.NETHERRACK);
+        var inventory = minecraft.player.getInventory();
+        int removed = 0;
+        for (Item item : junk) {
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                if (inventory.getItem(i).is(item)) {
+                    minecraft.player.connection.sendCommand("clear @s " + BuiltInRegistries.ITEM.getKey(item));
+                    removed++;
+                    break;
+                }
+            }
+        }
+        notify(removed == 0 ? "Фигни нет, сумочка чистая ♥" : "Фигню убрали ♥");
+        minecraft.setScreen(null);
     }
 
     private void confirm(String title, String text, Runnable yes) {
