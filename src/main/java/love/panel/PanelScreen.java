@@ -26,7 +26,7 @@ import java.util.Locale;
  */
 public class PanelScreen extends Screen {
     private static final int W = 316;
-    private static final int H = 210;
+    private static final int H = 232;
     private int age;
     private final List<AbstractWidget> buttons = new ArrayList<>();
 
@@ -56,8 +56,10 @@ public class PanelScreen extends Screen {
                 "give @s minecraft:pink_tulip 1", "♥ Маленький подарок от любимого!"));
         add(left, top, 0, 6, "Убить злюк", this::killBaddies);
         add(left, top, 1, 6, "Кошачьи глазки", this::catEyes);
+        add((width - 150) / 2, top, 0, 7, "Тучки, кыш!",
+                () -> run("weather", "weather clear 1000000", "Тучки убежали, бояться нечего ♥"));
         buttons.add(addRenderableWidget(Button.builder(Component.literal("Пока-пока ♥"), b -> onClose())
-                .bounds((width - 150) / 2, top + 7 * 22 + 4, 150, 20).build()));
+                .bounds((width - 150) / 2, top + 8 * 22 + 4, 150, 20).build()));
     }
 
     private void add(int left, int top, int col, int row, String label, Runnable action) {
