@@ -9,6 +9,9 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -23,7 +26,7 @@ import java.util.Locale;
  */
 public class PanelScreen extends Screen {
     private static final int W = 316;
-    private static final int H = 188;
+    private static final int H = 210;
     private int age;
     private final List<AbstractWidget> buttons = new ArrayList<>();
 
@@ -51,8 +54,10 @@ public class PanelScreen extends Screen {
                 () -> run("clear", "clear @s", "Сумочка пустая ♥")));
         add(left, top, 1, 5, "🎁 Подарок от любимого", () -> run("give",
                 "give @s minecraft:pink_tulip 1", "♥ Маленький подарок от любимого!"));
+        add(left, top, 0, 6, "Убить злюк", this::killBaddies);
+        add(left, top, 1, 6, "Кошачьи глазки", this::catEyes);
         buttons.add(addRenderableWidget(Button.builder(Component.literal("Пока-пока ♥"), b -> onClose())
-                .bounds((width - 150) / 2, top + 6 * 22 + 4, 150, 20).build()));
+                .bounds((width - 150) / 2, top + 7 * 22 + 4, 150, 20).build()));
     }
 
     private void add(int left, int top, int col, int row, String label, Runnable action) {
@@ -76,6 +81,32 @@ public class PanelScreen extends Screen {
         minecraft.player.connection.sendCommand(command);
         notify(message);
         minecraft.setScreen(null);
+    }
+
+    /** Враждебные мобы в радиусе 32 блоков. Мобов с именем не трогаем. */
+    private void killBaddies() {
+        if (!allowed("kill")) return;
+        List<String> targets = new ArrayList<>();
+        for (Entity e : minecraft.level.entitiesForRendering()) {
+            if (e instanceof Enemy && e.isAlive() && !e.hasCustomName()
+                    && e.distanceToSqr(minecraft.player) <= 32 * 32) {
+                targets.add(e.getStringUUID());
+            }
+        }
+        for (String id : targets) {
+            minecraft.player.connection.sendCommand("kill " + id);
+        }
+        notify(targets.isEmpty() ? "Злюк рядом нет ♥" : "Злюки прогнаны: " + targets.size() + " ♥");
+        minecraft.setScreen(null);
+    }
+
+    /** Ночное зрение: повторное нажатие выключает. */
+    private void catEyes() {
+        if (minecraft.player.hasEffect(MobEffects.NIGHT_VISION)) {
+            run("effect", "effect clear @s minecraft:night_vision", "Глазки снова обычные");
+        } else {
+            run("effect", "effect give @s minecraft:night_vision infinite 0 true", "Кошачьи глазки включены ♥");
+        }
     }
 
     private void confirm(String title, String text, Runnable yes) {
